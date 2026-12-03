@@ -1,0 +1,23 @@
+# Caddyfile for Spotroute — the easy alternative to nginx+Let's Encrypt.
+# Caddy automatically requests and renews TLS certs from Let's Encrypt; you
+# only need to point DNS at this host and run `caddy run --config Caddyfile`.
+#
+# Replace "trucks.example.com" with your real domain (or your Oracle VM's
+# public IP if you don't yet have a domain — but you'll need a domain for
+# TLS from Let's Encrypt).
+
+trucks.example.com {
+    encode gzip zstd
+
+    # Static assets: long-cache, served by Django via WhiteNoise inside the
+    # container.  When you switch to the bundled nginx.conf, it serves
+    # these files directly from disk instead.
+    @static path /static/*
+    reverse_proxy web:8000
+
+    # Everything else (API + SPA): hand off to gunicorn.
+    reverse_proxy web:8000 {
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+}

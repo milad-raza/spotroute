@@ -1,0 +1,26 @@
+# render.yaml — one-click deployment blueprint for Render.com.
+# Render will detect this file in the repo and offer to deploy.
+# Spec: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: spotroute
+    runtime: docker
+    plan: free          # free tier sleeps after 15 min idle; use "starter" for always-on
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: spotroute.settings_prod
+      - key: DJANGO_SECRET_KEY
+        generateValue: true   # Render will create a secret for you
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: spotroute.onrender.com
+      - key: DJANGO_CORS_ALLOWED_ORIGINS
+        value: https://spotroute.onrender.com
+      - key: PORT
+        value: 10000          # Render expects $PORT = 10000

@@ -1,0 +1,15 @@
+# Build artefacts that shouldn't ship inside the image.
+node_modules/
+.git/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+backend/db.sqlite3
+backend/static/
+.DS_Store
+uploads/
+.env
+.env.*
+!.env.example
