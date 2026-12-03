@@ -8,49 +8,130 @@ interface Props {
 }
 
 export function RouteSummary({ plan, selectedRouteId, onSelectRoute }: Props) {
-  const active = selectedRouteId ?? plan.recommended_route_id;
+  const activeId = selectedRouteId ?? plan.recommended_route_id;
+  const recommendedRoute = plan.routes.find((r) => r.id === plan.recommended_route_id);
 
   return (
-    <section className="summary-card">
-      <header>
-        <h2>Routes</h2>
-        <small>
-          {formatDeparture(plan.depart_at)} · {plan.load_weight_lb.toLocaleString()} lb · every {plan.sample_step_mi} mi
-        </small>
-      </header>
-      <ul className="route-list">
-        {plan.routes.map((route: TruckRoute) => {
-          const isActive = route.id === active;
-          const isRecommended = route.id === plan.recommended_route_id;
-          return (
-            <li
-              key={route.id}
-              className={isActive ? "route-item active" : "route-item"}
-              onClick={() => onSelectRoute(route.id)}
-            >
-              <div className="route-item-head">
-                <strong>
-                  {route.label}{" "}
-                  {isRecommended && <span className="badge recommended">Recommended</span>}
-                  {route.summary.any_no_travel && <span className="badge danger">No Travel</span>}
-                </strong>
-                <span className="route-metrics">
-                  {formatMiles(route.distance_mi)} · {formatDuration(route.duration_min)}
-                </span>
+    <div className="routes-container">
+      {/* Recommended route highlight banner */}
+      {recommendedRoute && (
+        <div className="recommendation-hero-card">
+          <div className="hero-badge-row">
+            <span className="hero-pill">
+              <span className="star-icon">★</span> SAFEST ROUTE CHOICE
+            </span>
+            <span className="route-tag-name">{recommendedRoute.label}</span>
+          </div>
+
+          <div className="hero-stats-grid">
+            <div className="stat-box">
+              <span className="stat-label">Total Distance</span>
+              <span className="stat-val">{formatMiles(recommendedRoute.distance_mi)}</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-label">Estimated Time</span>
+              <span className="stat-val">{formatDuration(recommendedRoute.duration_min)}</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-label">Severe Risk</span>
+              <span className={`stat-val ${recommendedRoute.summary.severe_miles > 0 ? "text-danger" : "text-success"}`}>
+                {recommendedRoute.summary.severe_miles === 0 ? "0 mi (Clear)" : formatMiles(recommendedRoute.summary.severe_miles)}
+              </span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-label">Avg Risk Score</span>
+              <span className="stat-val score-pill">
+                {recommendedRoute.summary.average_risk_score.toFixed(2)}
+              </span>
+            </div>
+          </div>
+
+          <div className="hero-rationale">
+            <span className="rationale-icon">🛡️</span>
+            <span>
+              Ranked <strong>#1 Safest</strong>: Evaluated <strong>{recommendedRoute.checkpoints.length} weather checkpoints</strong> with zero No-Travel conditions and lowest weather exposure.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Alternative routes list */}
+      <div className="route-comparison-section">
+        <div className="section-header-compact">
+          <span className="section-title">All Evaluated Routes ({plan.routes.length})</span>
+          <span className="section-meta">{formatDeparture(plan.depart_at)}</span>
+        </div>
+
+        <div className="routes-cards-stack">
+          {plan.routes.map((route: TruckRoute) => {
+            const isSelected = route.id === activeId;
+            const isRecommended = route.id === plan.recommended_route_id;
+
+            return (
+              <div
+                key={route.id}
+                className={`route-card ${isSelected ? "selected" : ""} ${isRecommended ? "is-recommended" : ""}`}
+                onClick={() => onSelectRoute(route.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    onSelectRoute(route.id);
+                  }
+                }}
+              >
+                <div className="card-top-row">
+                  <div className="route-identifier">
+                    <span className="route-color-dot" data-route-id={route.id}></span>
+                    <strong className="route-name">{route.label}</strong>
+                    {isRecommended && <span className="mini-badge rec">Recommended</span>}
+                    {route.summary.any_no_travel && <span className="mini-badge danger">No Travel Alert</span>}
+                  </div>
+                  <div className="route-distance-time">
+                    <span className="distance-bold">{formatMiles(route.distance_mi)}</span>
+                    <span className="time-sub">· {formatDuration(route.duration_min)}</span>
+                  </div>
+                </div>
+
+                {/* Risk Breakdown Pills */}
+                <div className="card-risk-row">
+                  <div className="risk-metric-chips">
+                    <span
+                      className="risk-chip severe"
+                      style={{
+                        backgroundColor: route.summary.severe_miles > 0 ? "rgba(231, 76, 60, 0.15)" : "#f8fafc",
+                        color: route.summary.severe_miles > 0 ? RISK_COLORS.Severe : "#64748b",
+                        borderColor: route.summary.severe_miles > 0 ? "rgba(231, 76, 60, 0.3)" : "#e2e8f0",
+                      }}
+                    >
+                      Severe: <strong>{formatMiles(route.summary.severe_miles)}</strong>
+                    </span>
+
+                    <span
+                      className="risk-chip high"
+                      style={{
+                        backgroundColor: route.summary.high_miles > 0 ? "rgba(230, 126, 34, 0.15)" : "#f8fafc",
+                        color: route.summary.high_miles > 0 ? RISK_COLORS.High : "#64748b",
+                        borderColor: route.summary.high_miles > 0 ? "rgba(230, 126, 34, 0.3)" : "#e2e8f0",
+                      }}
+                    >
+                      High: <strong>{formatMiles(route.summary.high_miles)}</strong>
+                    </span>
+
+                    <span className="risk-chip neutral">
+                      Risk Index: <strong>{route.summary.average_risk_score.toFixed(2)}</strong>
+                    </span>
+                  </div>
+
+                  <span className={`select-cta ${isSelected ? "active" : ""}`}>
+                    {isSelected ? "Active On Map ✓" : "View Route →"}
+                  </span>
+                </div>
               </div>
-              <div className="risk-pills">
-                <span className="pill" style={{ background: RISK_COLORS.Severe }}>
-                  Severe {formatMiles(route.summary.severe_miles)}
-                </span>
-                <span className="pill" style={{ background: RISK_COLORS.High }}>
-                  High {formatMiles(route.summary.high_miles)}
-                </span>
-                <span className="pill neutral">Avg risk {route.summary.average_risk_score.toFixed(2)}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }

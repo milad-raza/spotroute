@@ -57,40 +57,71 @@ export function HeatmapPanel({ plan, onSamples }: Props) {
     return out;
   }, [samples]);
 
-  return (
-    <section className="heatmap-card">
-      <header>
-        <h2>Weather heatmap</h2>
-        <small>Sampling forecast along {primaryRoute?.label ?? "the recommended route"}.</small>
-      </header>
+  // Quick hour jumps
+  const hourPresets = [0, 6, 12, 24, 36, 48];
 
-      <div className="hour-slider">
-        <input
-          type="range"
-          min={0}
-          max={48}
-          value={hour}
-          step={1}
-          onChange={(e) => setHour(Number(e.target.value))}
-          aria-label="Forecast hour offset"
-        />
-        <strong className="hour-label">+{hour}h</strong>
+  return (
+    <div className="modern-heatmap-card">
+      <div className="heatmap-header">
+        <div className="heatmap-title-group">
+          <span className="weather-icon">🌦️</span>
+          <div>
+            <h4>Corridor Weather Radar</h4>
+            <span className="heatmap-sub">0–48 Hour Forecast Window</span>
+          </div>
+        </div>
+        <div className="current-hour-badge">
+          {hour === 0 ? "Live (Now)" : `+${hour} hrs`}
+        </div>
       </div>
 
-      <div className="legend">
+      {/* Modern Slider & Quick Jump Buttons */}
+      <div className="slider-wrapper">
+        <div className="slider-track-container">
+          <input
+            type="range"
+            min={0}
+            max={48}
+            value={hour}
+            step={1}
+            className="modern-range-slider"
+            onChange={(e) => setHour(Number(e.target.value))}
+            aria-label="Forecast hour offset"
+          />
+        </div>
+
+        {/* Quick jump pills */}
+        <div className="hour-quick-jumps">
+          {hourPresets.map((h) => (
+            <button
+              key={h}
+              type="button"
+              className={`hour-chip ${hour === h ? "active" : ""}`}
+              onClick={() => setHour(h)}
+            >
+              {h === 0 ? "Now" : `+${h}h`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend & Risk Distribution Chips */}
+      <div className="risk-legend-bar">
         {legend.map((l) => (
-          <span key={l.key} className="legend-item">
-            <span className="dot" style={{ background: RISK_COLORS[l.key] }} />
-            {l.label}: {counts[l.key] ?? 0}
-          </span>
+          <div key={l.key} className="legend-chip">
+            <span className="color-indicator" style={{ backgroundColor: RISK_COLORS[l.key] }} />
+            <span className="legend-label">{l.label}</span>
+            <span className="legend-count">{counts[l.key] ?? 0}</span>
+          </div>
         ))}
       </div>
 
-      {loading && <div className="status loading">Loading {48 - hour}h forecast samples…</div>}
-      {error && <div className="status error">Heatmap error: {error}</div>}
-      {!loading && !error && samples.length === 0 && (
-        <div className="status empty">Move the slider to load weather for this hour.</div>
+      {loading && (
+        <div className="panel-status loading">
+          <span className="mini-spinner"></span> Loading +{hour}h weather models...
+        </div>
       )}
-    </section>
+      {error && <div className="panel-status error">⚠️ Forecast error: {error}</div>}
+    </div>
   );
 }
